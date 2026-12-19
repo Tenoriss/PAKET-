@@ -4,6 +4,7 @@
 // the Pixabay Content License. To swap the track later, replace
 // public/funny-music.mp3 with another file — no code changes needed.
 import { prefs, ui } from "./game";
+import { syncAmbience } from "./ambience";
 
 const SRC = "/funny-music.mp3";
 let audio: HTMLAudioElement | null = null;
@@ -26,6 +27,7 @@ export function musicVolume(): number {
 }
 
 export function syncMusic() {
+  syncAmbience();
   const el = ensure();
   const onHome = ui.getState().screen === "Home";
   const target = onHome ? musicVolume() : 0;

@@ -567,14 +567,17 @@ export function switchRide(i: number) {
   tell(`${icons[i]} ${mount().name} • ${skills[i]}`);
   save();
 }
-export function accept(id: number) {
-  if (active() || !available(id)) return;
+function assign(id: number) {
   g.job = id;
   g.checkpoint =
     !!checkpoints[id] && !g.mounts[jobs[id].unlock].owned && !g.egg;
   g.step = g.damage = 0;
   g.flown = false;
   g.left = jobs[id].time + g.sort * 10;
+}
+export function accept(id: number) {
+  if (active() || !available(id)) return;
+  assign(id);
   openPanel("");
   tell("Order accepted • Collect the parcel at the Sorting Center");
   save();
@@ -615,8 +618,18 @@ export function finish() {
   g.job = -1;
   g.step = 0;
   g.checkpoint = false;
+  // The delivered order is gone from the shift — hand over the next one
+  // straight away so the player rides straight back out to the gudang.
+  const pool = jobs.filter((n) => available(n.id)),
+    next =
+      !g.demo || g.delivered < 3
+        ? pool.find((n) => n.id > j.id) ??
+          pool.find((n) => n.id !== j.id) ??
+          pool[0]
+        : undefined;
+  if (next) assign(next.id);
   patch({
-    reward: `${stars}★  +${pay} coins  +100 XP  +${stars} rep${unlock ? " • " + (j.unlock === 6 ? "Dragon egg found!" : icons[j.unlock] + " " + rides[j.unlock] + " unlocked!") : ""}`,
+    reward: `${stars}★  +${pay} coins  +100 XP  +${stars} rep${unlock ? " • " + (j.unlock === 6 ? "Dragon egg found!" : icons[j.unlock] + " " + rides[j.unlock] + " unlocked!") : ""}${next ? " • Next: " + next.title : ""}`,
     selected: unlock ? j.unlock : g.ride,
   });
   openPanel("Delivered!");
@@ -747,12 +760,6 @@ export function update(
     Math.floor(prev / seconds) !== Math.floor(g.clock / seconds);
   if (Math.abs(input.speed) > 2 && crossed(i === 0 ? 0.28 : 0.44))
     tone([94, 130, 245, 158, 76, 54, 112, 180][i], i === 0 ? 0.18 : 0.055);
-  if (crossed(0.48))
-    tone(
-      [392, 494, 587, 740, 659, 587, 494, 330][Math.floor(g.clock / 0.48) % 8],
-      0.44,
-      true,
-    );
   if (active() && g.step >= 2) {
     g.left -= dt;
     if (g.left <= 0 && g.left + dt > 0) tell("Running late • reduced reward");

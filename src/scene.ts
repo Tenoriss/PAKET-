@@ -1,6 +1,7 @@
 import { compatibility } from "./compat";
 import * as T from "three";
 import { buildWorld } from "./world";
+import { updateAmbience } from "./ambience";
 import {
   g,
   locals,
@@ -290,12 +291,77 @@ export function scene(canvas: HTMLCanvasElement) {
       }
       return { model, legs, wings, saddle };
     });
+  // Small speech bubbles over the NPCs: one canvas sprite each, drawn with
+  // the same trick as the place signs, so they cost a texture and nothing else.
+  const bubble = (text: string) => {
+    const c = document.createElement("canvas"),
+      x = c.getContext("2d")!;
+    const paint = (t: string) => {
+      x.font = "600 30px sans-serif";
+      const w = Math.max(100, Math.min(520, Math.ceil(x.measureText(t).width) + 46));
+      c.width = w;
+      c.height = 90;
+      x.font = "600 30px sans-serif";
+      x.textAlign = "center";
+      x.textBaseline = "middle";
+      x.fillStyle = "#fffdf5";
+      x.strokeStyle = "#153459";
+      x.lineWidth = 5;
+      const lx = 3,
+        rx = w - 3,
+        top = 3,
+        bot = 67,
+        r = 20,
+        mid = w / 2;
+      x.beginPath();
+      x.moveTo(lx + r, top);
+      x.lineTo(rx - r, top);
+      x.arcTo(rx, top, rx, top + r, r);
+      x.lineTo(rx, bot - r);
+      x.arcTo(rx, bot, rx - r, bot, r);
+      x.lineTo(mid + 12, bot);
+      x.lineTo(mid, 86);
+      x.lineTo(mid - 12, bot);
+      x.lineTo(lx + r, bot);
+      x.arcTo(lx, bot, lx, bot - r, r);
+      x.lineTo(lx, top + r);
+      x.arcTo(lx, top, lx + r, top, r);
+      x.closePath();
+      x.fill();
+      x.stroke();
+      x.fillStyle = "#153459";
+      x.fillText(t, mid, 35, w - 46);
+    };
+    paint(text);
+    const texture = new T.CanvasTexture(c);
+    const sprite = new T.Sprite(new T.SpriteMaterial({ map: texture }));
+    const fit = () => sprite.scale.set((c.width / 90) * 0.92, 0.92, 1);
+    fit();
+    return {
+      sprite,
+      set(t: string) {
+        paint(t);
+        texture.needsUpdate = true;
+        fit();
+      },
+    };
+  };
+  const short = (s: string) => {
+    const head = s.split(/[.!?]/)[0].trim();
+    if (head.length <= 30) return head;
+    const cut = head.slice(0, 30);
+    return (cut.replace(/\s+\S*$/, "") || cut) + "…";
+  };
   const staff = locals.map((n) => {
     const h = human(group(world), n.color);
     h.person.position.set(n.x, 0.15, n.z);
     shape(h.person, gold, 0, 2.12, 0, 1.05, 0.18, 1.04, tube);
     shape(h.person, gold, 0, 2.24, 0, 0.88, 0.34, 0.88, ball);
-    return h;
+    const tag = bubble(short(n.line));
+    tag.sprite.position.set(0, 3, 0);
+    tag.sprite.visible = false;
+    h.person.add(tag.sprite);
+    return { ...h, tag: tag.sprite };
   });
   const customers = human(group(world), red),
     people = Array.from({ length: 20 }, (_, i) =>
@@ -321,6 +387,10 @@ export function scene(canvas: HTMLCanvasElement) {
           ).rotation.z = Math.PI / 2;
       return car;
     });
+  const custTag = bubble("📦");
+  let tagJob = -2;
+  custTag.sprite.position.set(0, 2.85, 0);
+  customers.person.add(custTag.sprite);
   const barrier = group(world);
   for (let n = 0; n < 12; n++)
     shape(
@@ -371,6 +441,7 @@ export function scene(canvas: HTMLCanvasElement) {
     const ms = now - last;
     if (ms < (prefs.high ? 15 : 31)) return;
     last = now;
+    updateAmbience(state().panel ? 0 : Math.abs(v.speed), g.ride);
     if (state().panel && uiTime) return;
     const dt = Math.min(0.09, ms / 1000);
     if (!state().panel) update(dt, terrain.blocked);
@@ -439,6 +510,10 @@ export function scene(canvas: HTMLCanvasElement) {
     marker.position.set(dest.x, 0.18, dest.z);
     arrow.position.y = 3.15 + Math.sin(time * 3) * 0.24;
     customers.person.visible = !!active() && g.step >= 2 && !stop();
+    if (g.job !== tagJob) {
+      tagJob = g.job;
+      if (active()) custTag.set("📦 " + active().title);
+    }
     barrier.visible = g.event === 3 || g.event === 4;
     barrier.rotation.y = g.event === 4 ? 1.57 : 0;
     barrier.scale.x = g.event === 4 ? 2 : 1;
@@ -456,10 +531,11 @@ export function scene(canvas: HTMLCanvasElement) {
     customers.person.position.set(dest.x + 1.15, 0.08, dest.z);
     customers.person.rotation.y = Math.atan2(dest.x + 1.15 - g.x, dest.z - g.z);
     customers.arms[0].rotation.x = 2.3 + Math.sin(time * 5) * 0.4;
-    staff.forEach(({ person, arms }, j) => {
+    staff.forEach(({ person, arms, tag }, j) => {
       const d = Math.hypot(person.position.x - g.x, person.position.z - g.z);
       person.visible = d < 42;
       if (!person.visible) return;
+      tag.visible = d < 14;
       person.rotation.y = Math.atan2(
         person.position.x - g.x,
         person.position.z - g.z,
