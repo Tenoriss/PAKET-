@@ -1,5 +1,5 @@
 import * as T from "three";
-import { g, jobs, roads, hub, prefs } from "./game";
+import { g, jobs, roads, hub, spawn, prefs } from "./game";
 export function buildWorld(scene: T.Scene) {
   const shapes = [
       new T.BoxGeometry(),
@@ -88,7 +88,17 @@ export function buildWorld(scene: T.Scene) {
         );
     }
   }
+  // Remote homes for the three wilderness deliveries (jobs 5, 6, 7): the
+  // customer stands on the doorstep instead of in the middle of the road.
+  const cabins: number[][] = [
+    [89, -88],
+    [132, -135],
+    [24, -133],
+  ];
+  const atCabin = (x: number, z: number) =>
+    cabins.some((c) => Math.abs(x - c[0]) < 7 && Math.abs(z - c[1]) < 6);
   function tree(x: number, z: number, pine = false) {
+    if (atCabin(x, z)) return;
     const h = 3 + random() * 4;
     add(x, h * 0.35, z, 0.55, h * 0.7, 0.55, wood, 2);
     add(
@@ -341,6 +351,7 @@ export function buildWorld(scene: T.Scene) {
   add(40, 1, -128, 9, 10, 8, "#243854", 1);
   const labels: T.Sprite[] = [];
   for (const p of [
+    { x: spawn.x, z: spawn.z, place: "Home" },
     hub,
     ...jobs,
     { x: -7, z: 60, place: "Fuel • Rest Stop" },
@@ -362,11 +373,23 @@ export function buildWorld(scene: T.Scene) {
       new T.SpriteMaterial({ map: new T.CanvasTexture(c) }),
     );
     sprite.scale.set(7, 1.15, 1);
-    sprite.position.set(p.x - 5, 5.5, p.z - 5);
+    // The sign hangs 5m north-west of the spot — if that lands inside a tall
+    // building, lift it above the roof instead of hiding it in the wall.
+    const lx = p.x - 5,
+      lz = p.z - 5,
+      over = bounds.find(
+        (b) =>
+          Math.abs(lx - b[0]) < b[2] &&
+          Math.abs(lz - b[1]) < b[3] &&
+          b[4] > 3,
+      ),
+      ly = over ? over[4] + 2.5 : 5.5;
+    sprite.position.set(lx, ly, lz);
     scene.add(sprite);
     labels.push(sprite);
-    add(p.x - 5, 2.5, p.z - 5, 0.18, 5, 0.18, dark, 2);
+    if (!over) add(lx, 2.5, lz, 0.18, 5, 0.18, dark, 2);
   }
+  for (const [cx, cz] of cabins) house(cx, cz, 6, 4, 5);
   for (const [key, data] of parts) {
     const [s, x, z] = key.split(":").map(Number),
       mesh = new T.InstancedMesh(shapes[s], mat, data.length);
@@ -398,6 +421,7 @@ export function buildWorld(scene: T.Scene) {
   }
   return {
     blocked,
+    bounds,
     lod() {
       for (const m of chunks)
         m.visible =

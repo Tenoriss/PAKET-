@@ -45,6 +45,8 @@ import {
   switchRide,
   prefs,
   roads,
+  hub,
+  spawn,
   destination,
   distance,
   tone,
@@ -90,7 +92,21 @@ export function MapView({ mini = false }: { mini?: boolean }) {
       {jobs.map((j) => (
         <circle key={j.id} cx={j.x} cy={j.z} r="3" fill="#264777" />
       ))}
-      <rect x="-5" y="-5" width="10" height="10" fill="#fc8829" />
+      <rect
+        x={spawn.x - 4}
+        y={spawn.z - 4}
+        width="8"
+        height="8"
+        rx="1"
+        fill="#ff7ab8"
+      />
+      <rect
+        x={hub.x - 5}
+        y={hub.z - 5}
+        width="10"
+        height="10"
+        fill="#fc8829"
+      />
       {active() && (
         <>
           <polyline
@@ -480,12 +496,12 @@ function Dispatch() {
       )}
       {!g.delivered && !job && (
         <p className="intro">
-          Start at the gold ring. Use Action or E to collect and scan, then
-          follow the map.
+          You're at home. Accept an order, ride to the Sorting Center to
+          collect the parcel, then follow the map to the customer.
         </p>
       )}
       <p>
-        Pickup • Kirana Sorting Center{" "}
+        Collect parcel • Kirana Sorting Center{" "}
         {g.demo ? "• Demo: finish any 3 runs" : "• " + g.cash + " coins"}
       </p>
       {(job ? [job] : jobs.filter((j) => available(j.id))).map((j) => (
@@ -619,7 +635,9 @@ export function Panels() {
             <MapPinned size={18} /> {destination().place} •{" "}
             {Math.round(distance())} m • North ↑
           </p>
-          <small>Orange square: hub • Yellow: target • Blue: you</small>
+          <small>
+            Orange: Sorting Center • Pink: home • Yellow: target • Blue: you
+          </small>
         </>
       );
       break;

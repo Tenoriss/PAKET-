@@ -37,8 +37,8 @@ export const jobs = [
     "Standard",
     "Mira",
     "Sunrise Market",
-    0,
-    -40,
+    -12,
+    -52,
     3,
     130,
     85,
@@ -49,8 +49,8 @@ export const jobs = [
     "Special",
     "Rio",
     "Paw Rescue",
-    -40,
-    0,
+    -53,
+    -20,
     2,
     120,
     115,
@@ -62,8 +62,8 @@ export const jobs = [
     "Remote",
     "Ayu",
     "Green Stables",
-    80,
-    0,
+    93,
+    21,
     11,
     150,
     155,
@@ -75,8 +75,8 @@ export const jobs = [
     "Express",
     "Budi",
     "Rice Farm",
-    80,
-    80,
+    93,
+    101,
     4,
     48,
     180,
@@ -88,8 +88,8 @@ export const jobs = [
     "Cash on delivery",
     "Lin",
     "Lotus Apartments",
-    -80,
-    -40,
+    -93,
+    -60,
     4,
     100,
     150,
@@ -100,8 +100,8 @@ export const jobs = [
     "Fragile",
     "Nia",
     "Wildlife Sanctuary",
-    80,
-    -80,
+    94,
+    -88,
     7,
     160,
     230,
@@ -113,8 +113,8 @@ export const jobs = [
     "Oversized",
     "Dr. Jaya",
     "Ancient Ruins",
-    120,
-    -120,
+    132,
+    -130,
     60,
     180,
     340,
@@ -126,8 +126,8 @@ export const jobs = [
     "Mystery",
     "Sari",
     "Hidden Cave",
-    40,
-    -120,
+    24,
+    -128,
     25,
     130,
     390,
@@ -139,8 +139,8 @@ export const jobs = [
     "Aerial",
     "Kai",
     "Sky Lookout",
-    -120,
-    120,
+    -107,
+    100,
     20,
     85,
     500,
@@ -151,8 +151,8 @@ export const jobs = [
     "Express",
     "Agus",
     "Cobalt Offices",
-    -120,
-    -80,
+    -107,
+    -100,
     8,
     38,
     220,
@@ -163,8 +163,8 @@ export const jobs = [
     "Oversized",
     "Rani",
     "South Depot",
-    -80,
-    120,
+    -93,
+    100,
     85,
     130,
     330,
@@ -175,8 +175,8 @@ export const jobs = [
     "Fragile",
     "Siti",
     "Village Square",
-    120,
-    40,
+    129,
+    32,
     5,
     115,
     190,
@@ -196,6 +196,9 @@ export const jobs = [
   unlock: Number(unlock) || 0,
   id,
 }));
+// Courier's house — every shift starts here: open the order list, then ride
+// out to the Sorting Center (the gudang) to collect the parcel.
+export const spawn = { x: -53, z: 60, yaw: Math.PI / 2 };
 export const defaults = {
   mode: matchMedia("(pointer:coarse)").matches ? 1 : 0,
   music: 0,
@@ -215,10 +218,10 @@ export const prefs: typeof defaults = {
 export function fresh(demo = false) {
   return {
     demo,
-    x: 0,
-    z: 5,
-    yaw: 0,
-    face: 0,
+    x: spawn.x,
+    z: spawn.z,
+    yaw: spawn.yaw,
+    face: spawn.yaw,
     y: 0,
     clock: 0,
     checkpoint: false,
@@ -357,7 +360,8 @@ export function completeStop() {
   tone(930, 0.3);
   save();
 }
-export const hub = { x: 0, z: 0, place: "Sorting Center" },
+// The gudang: front of the PAKET! depot (off the road, crates on the dock).
+export const hub = { x: -28, z: -7, place: "Sorting Center" },
   destination = () => stop() || (g.step >= 2 && active() ? active() : hub),
   distance = (p: { x: number; z: number } = destination()) =>
     Math.hypot(g.x - p.x, g.z - p.z),
@@ -499,6 +503,15 @@ export async function start(mode: string) {
       fly: false,
       phase: 0,
     });
+    // A shift starts at home: with no order accepted you wake up at your house.
+    if (!active())
+      Object.assign(g, {
+        x: spawn.x,
+        z: spawn.z,
+        yaw: spawn.yaw,
+        face: spawn.yaw,
+        y: 0,
+      });
     if (g.y > 0 && g.ride === 6) input.fly = true;
     else g.y = 0;
     clearInput();
@@ -562,7 +575,7 @@ export function accept(id: number) {
   g.flown = false;
   g.left = jobs[id].time + g.sort * 10;
   openPanel("");
-  tell("Order accepted • Head to the golden beacon");
+  tell("Order accepted • Collect the parcel at the Sorting Center");
   save();
 }
 export function cancel() {
