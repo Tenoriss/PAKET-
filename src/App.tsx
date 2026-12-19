@@ -321,7 +321,7 @@ function Play() {
         <Pad ride={g.ride} fly={input.fly} />
       ) : (
         <div className="hints">
-          WASD Move　 Drag Look　 Shift Sprint　 Space{" "}
+          WASD Move　 Drag / ← → Look　 Shift Sprint　 Space{" "}
           {g.ride ? "Jump" : "Brake"}　 E Act　 F Skill　 R Ride　 Q Station　{" "}
           <Map size={15} /> M　 Tab Orders
         </div>

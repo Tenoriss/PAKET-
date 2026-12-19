@@ -447,6 +447,7 @@ export const input = {
   vy: 0,
   boost: 0,
   cool: 0,
+  lookHold: 0,
   fly: false,
   anim: 0,
   phase: 0,
@@ -805,6 +806,7 @@ export function update(
     "anim",
     "boost",
     "cool",
+    "lookHold",
     "quirk",
     "landing",
     "traffic",
@@ -818,11 +820,18 @@ export function update(
         Math.abs(g.x - Math.round(g.x / 40) * 40),
         Math.abs(g.z - Math.round(g.z / 40) * 40),
       ) < 5;
+  // Arrow keys orbit the view on every ride (menus keep them for navigation).
+  const orbit = +k.has("ArrowRight") - +k.has("ArrowLeft");
+  if (orbit) {
+    g.yaw += orbit * dt * 2.4;
+    input.lookHold = 1.1;
+  }
   let a = g.yaw,
     mag = Math.min(1, Math.hypot(x, f));
   if (i === 0) {
-    g.yaw += x * dt * 2.35;
-    a = g.yaw;
+    // The bike owns its heading; the camera chases it (see below) instead of
+    // being yanked around by every steering input.
+    a = g.face + x * dt * 2.35;
     mag = Math.max(-0.48, Math.min(1, f));
     if (k.has("Space")) mag = 0;
   } else if (mag > 0.05) a += Math.atan2(x, f);
@@ -850,6 +859,12 @@ export function update(
     (speed * mag - input.speed) *
     Math.min(1, dt * (i === 0 && !k.has("Space") ? 3 : i === 3 ? 4 : 10));
   if (i === 0 && k.has("Space")) input.speed *= 0.6;
+  // Chase cam: while the bike moves or steers the view eases in behind it,
+  // unless the player has just taken manual control of the camera.
+  if (i === 0 && !input.lookHold && (Math.abs(input.speed) > 0.8 || x !== 0)) {
+    const d = Math.atan2(Math.sin(g.face - g.yaw), Math.cos(g.face - g.yaw));
+    g.yaw += d * Math.min(1, dt * 8);
+  }
   if (i === 3 && input.quirk) g.face += dt * Math.sin(g.clock * 14) * 2;
   input.phase += Math.abs(input.speed) * dt * 1.65;
   if (input.fly && m.energy < 1) {

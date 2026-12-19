@@ -198,9 +198,9 @@ function Modes() {
         </div>
       ) : prefs.mode === 0 ? (
         <div className="card">
-          W/S accelerate or reverse • A/D steer • Space brake or jump • Drag to
-          look • Scroll to zoom • Shift sprint • E interact • F skill • R mount
-          / dismount • Q station • M map • Tab orders • Esc pause
+          W/S accelerate or reverse • A/D steer • Space brake or jump • Drag or
+          ← → to look • Scroll to zoom • Shift sprint • E interact • F skill •
+          R mount / dismount • Q station • M map • Tab orders • Esc pause
           <br />
           Gamepad: left stick move, right stick look, A jump, X act, Y skill, B
           mount.{" "}

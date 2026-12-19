@@ -84,6 +84,8 @@ function stick(x: number, y: number) {
 function look(x: number, y: number) {
   if (phone) return send({ type: "look", x, y });
   if (state().panel) return;
+  // Manual orbit takes priority: the auto-follow waits before easing back.
+  if (x) input.lookHold = 1.1;
   g.yaw += clamp(x, 100) * 0.000056 * prefs.sensitivity;
   input.pitch = Math.max(-0.05, Math.min(1.2, input.pitch + y * 0.004));
 }
@@ -101,10 +103,18 @@ export function setup(canvas: HTMLCanvasElement) {
     (input.zoom = Math.max(3.4, Math.min(13, input.zoom + e.deltaY * 0.009)));
   const press = (e: KeyboardEvent) => {
     if (e.target instanceof HTMLInputElement && e.code !== "Escape") return;
+    // Left/Right orbit the camera while playing; inside a panel the browser
+    // keeps its usual behaviour (they are filtered out below).
+    const cam =
+      !state().panel &&
+      state().screen === "Game" &&
+      (e.code === "ArrowLeft" || e.code === "ArrowRight");
     if (
       !codes.includes(e.code) ||
       e.repeat ||
-      ["Enter", "ArrowLeft", "ArrowRight"].includes(e.code)
+      (e.type === "keydown" &&
+        !cam &&
+        ["Enter", "ArrowLeft", "ArrowRight"].includes(e.code))
     )
       return;
     e.preventDefault();
