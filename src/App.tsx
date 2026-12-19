@@ -142,7 +142,6 @@ const SPARKS = Array.from({ length: 10 }, (_, i) => ({
 function Home() {
   const [px, setPx] = useState(0);
   const [py, setPy] = useState(0);
-  const playing = !prefs.mute;
   return (
     <main
       className="home"
@@ -202,13 +201,6 @@ function Home() {
           }}
         >
           {prefs.mute ? <VolumeX /> : <Volume2 />}
-          {playing && (
-            <span className="eq" aria-hidden>
-              <i />
-              <i />
-              <i />
-            </span>
-          )}
         </button>
         <button
           className="round"
@@ -242,8 +234,7 @@ function Home() {
         <span>
           v1.0.0
           <small className="credit">
-            Music: Kevin MacLeod (incompetech.com) • Swap public/funny-music.mp3
-            for Pixabay #613328
+            Music: &quot;Funny - Funny Music&quot; by andriih via Pixabay
           </small>
         </span>
         <button onClick={() => openPanel("Controls")}>

@@ -1,9 +1,8 @@
 // Home-screen background music.
-// The bundled track is a royalty-free funny-cartoon loop (Kevin MacLeod,
-// incompetech.com, CC BY 4.0). To use the exact Pixabay song you linked
-// (https://pixabay.com/music/cartoons-funny-funny-music-613328/), download
-// it from Pixabay and replace public/funny-music.mp3 with that file —
-// no code changes needed.
+// Bundled track: "Funny - Funny Music" by andriih, from Pixabay
+// (https://pixabay.com/music/cartoons-funny-funny-music-613328/), used under
+// the Pixabay Content License. To swap the track later, replace
+// public/funny-music.mp3 with another file — no code changes needed.
 import { prefs, ui } from "./game";
 
 const SRC = "/funny-music.mp3";
